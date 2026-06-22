@@ -54,12 +54,12 @@ func (c *Client) registerRFC(ctx context.Context, acct *Account, prompt func(tos
 	}{
 		Contact: acct.Contact,
 	}
+
 	if c.dir.Terms != "" {
-		if prompt == nil {
-			return nil, errors.New("acme: missing Manager.Prompt to accept server's terms of service")
-		}
 		req.TermsAgreed = prompt(c.dir.Terms)
 	}
+	// SecureG's Boulder auto agree for ToS
+	req.TermsAgreed = true
 
 	// set 'externalAccountBinding' field if requested
 	if acct.ExternalAccountBinding != nil {
@@ -342,9 +342,12 @@ func responseOrder(res *http.Response) (*Order, error) {
 		Certificate    string
 		Profile        string
 	}
-	if err := json.NewDecoder(res.Body).Decode(&v); err != nil {
+
+	body, _ := io.ReadAll(res.Body)
+	if err := json.Unmarshal(body, &v); err != nil {
 		return nil, fmt.Errorf("acme: error reading order: %v", err)
 	}
+
 	o := &Order{
 		URI:         res.Header.Get("Location"),
 		Status:      v.Status,
