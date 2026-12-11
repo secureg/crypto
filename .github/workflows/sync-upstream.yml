@@ -83,6 +83,17 @@ jobs:
               "Automated rebase of `main` onto `upstream-main` failed due to conflicts.\n\n" +
               "Please resolve conflicts manually and update `main`.";
 
+            const compare = await github.rest.repos.compareCommitsWithBasehead({
+              owner,
+              repo,
+              basehead: `${base}...${headBranch}`
+            });
+
+            if (compare.data.ahead_by === 0) {
+              console.log(`Skipping PR creation: ${headBranch} is not ahead of ${base}.`);
+              return;
+            }
+
             const prs = await github.paginate(github.rest.pulls.list, {
               owner,
               repo,
